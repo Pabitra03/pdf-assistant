@@ -25,3 +25,14 @@ frontend/dist/
 .DS_Store
 .vscode/
 .idea/
+
+.DS_Store
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+node_modules/
+__pycache__/
+uploads/
+chroma_db/
