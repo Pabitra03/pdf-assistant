@@ -594,6 +594,55 @@ textarea:focus-visible {
   white-space: pre-wrap;
 }
 
+.message-assistant .message-content {
+  white-space: normal;
+}
+
+.md-paragraph {
+  margin: 0 0 10px;
+}
+
+.md-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.md-heading {
+  margin: 12px 0 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.md-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.md-list:last-child {
+  margin-bottom: 0;
+}
+
+.md-list li {
+  margin-bottom: 4px;
+}
+
+.md-list li:last-child {
+  margin-bottom: 0;
+}
+
+.inline-code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.inline-math {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  font-style: italic;
+}
+
 .inline-citation {
   display: inline-block;
   margin: 0 2px;

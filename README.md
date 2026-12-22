@@ -4,6 +4,12 @@ A single-user, locally hosted Retrieval-Augmented Generation (RAG) application t
 
 ---
 
+## Screenshot
+
+![PDF Assistant Screenshot](docs/screenshot.jpg)
+
+---
+
 ## Features
 
 ### Finished

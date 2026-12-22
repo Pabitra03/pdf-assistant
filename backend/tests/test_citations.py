@@ -54,6 +54,19 @@ def test_extract_and_validate_citations_handles_grouped_brackets() -> None:
     assert [c.citation_number for c in citations] == [1, 2]
 
 
+def test_extract_and_validate_citations_normalizes_fullwidth_brackets() -> None:
+    chunks = _sample_chunks()
+    raw = "Annual leave is 20 days 【1】 . Rollover is 5 days 【2, 99】 ［1］."
+
+    cleaned, citations = extract_and_validate_citations(raw, chunks)
+
+    assert "【" not in cleaned
+    assert "［" not in cleaned
+    assert "99" not in cleaned
+    assert cleaned == "Annual leave is 20 days [1]. Rollover is 5 days [2] [1]."
+    assert [c.citation_number for c in citations] == [1, 2]
+
+
 def test_prompt_marks_sources_as_untrusted_data() -> None:
     chunks = _sample_chunks()
     prompt = build_user_prompt("How many leave days?", chunks)

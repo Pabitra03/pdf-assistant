@@ -1,18 +1,48 @@
 import { useEffect, useRef, useState } from "react";
 import CitationList from "./CitationList.jsx";
 
-function renderAnswerWithCitations(text, validNumbers, onCitationClick) {
-  const validSet = new Set(validNumbers);
-  const parts = text.split(/(\[\d+\])/g);
+const INLINE_TOKEN_RE =
+  /(\*\*[^*\n]+\*\*|`[^`\n]+`|\\\([^)\n]+\\\)|\[\d+\])/g;
+
+function renderInlineContent(text, validSet, onCitationClick, keyPrefix = "t") {
+  const parts = text.split(INLINE_TOKEN_RE);
 
   return parts.map((part, index) => {
-    const match = part.match(/^\[(\d+)\]$/);
-    if (match) {
-      const num = Number(match[1]);
+    const key = `${keyPrefix}-${index}`;
+    if (!part) return null;
+
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      const inner = part.slice(2, -2);
+      return (
+        <strong key={key}>
+          {renderInlineContent(inner, validSet, onCitationClick, `${key}-b`)}
+        </strong>
+      );
+    }
+
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={key} className="inline-code">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+
+    if (part.startsWith("\\(") && part.endsWith("\\)") && part.length > 4) {
+      return (
+        <span key={key} className="inline-math">
+          {part.slice(2, -2)}
+        </span>
+      );
+    }
+
+    const citeMatch = part.match(/^\[(\d+)\]$/);
+    if (citeMatch) {
+      const num = Number(citeMatch[1]);
       if (validSet.has(num)) {
         return (
           <button
-            key={index}
+            key={key}
             type="button"
             className="inline-citation"
             onClick={() => onCitationClick(num)}
@@ -23,8 +53,99 @@ function renderAnswerWithCitations(text, validNumbers, onCitationClick) {
         );
       }
     }
-    return <span key={index}>{part}</span>;
+
+    return <span key={key}>{part}</span>;
   });
+}
+
+function renderAnswerWithCitations(text, validNumbers, onCitationClick) {
+  const validSet = new Set(validNumbers);
+  const lines = text.split("\n");
+  const blocks = [];
+  let listType = null;
+  let listItems = [];
+  let paragraphLines = [];
+
+  function flushList() {
+    if (listItems.length === 0) return;
+    const Tag = listType === "ol" ? "ol" : "ul";
+    const blockKey = `list-${blocks.length}`;
+    blocks.push(
+      <Tag key={blockKey} className="md-list">
+        {listItems.map((item, idx) => (
+          <li key={`${blockKey}-${idx}`}>
+            {renderInlineContent(item, validSet, onCitationClick, `${blockKey}-${idx}`)}
+          </li>
+        ))}
+      </Tag>
+    );
+    listItems = [];
+    listType = null;
+  }
+
+  function flushParagraph() {
+    if (paragraphLines.length === 0) return;
+    const blockKey = `p-${blocks.length}`;
+    blocks.push(
+      <p key={blockKey} className="md-paragraph">
+        {paragraphLines.map((line, idx) => (
+          <span key={`${blockKey}-${idx}`}>
+            {idx > 0 && <br />}
+            {renderInlineContent(line, validSet, onCitationClick, `${blockKey}-${idx}`)}
+          </span>
+        ))}
+      </p>
+    );
+    paragraphLines = [];
+  }
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushList();
+      flushParagraph();
+      continue;
+    }
+
+    const bulletMatch = trimmed.match(/^(?:[-*•])\s+(.*)$/);
+    if (bulletMatch) {
+      flushParagraph();
+      if (listType && listType !== "ul") flushList();
+      listType = "ul";
+      listItems.push(bulletMatch[1]);
+      continue;
+    }
+
+    const orderedMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+    if (orderedMatch) {
+      flushParagraph();
+      if (listType && listType !== "ol") flushList();
+      listType = "ol";
+      listItems.push(orderedMatch[1]);
+      continue;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+    if (headingMatch) {
+      flushList();
+      flushParagraph();
+      const blockKey = `h-${blocks.length}`;
+      blocks.push(
+        <h4 key={blockKey} className="md-heading">
+          {renderInlineContent(headingMatch[1], validSet, onCitationClick, blockKey)}
+        </h4>
+      );
+      continue;
+    }
+
+    flushList();
+    paragraphLines.push(rawLine);
+  }
+
+  flushList();
+  flushParagraph();
+
+  return blocks;
 }
 
 function MenuIcon() {
